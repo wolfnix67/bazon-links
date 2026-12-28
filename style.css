@@ -221,3 +221,8 @@ body.light .done .tick{background:#dcfce7;color:#15803d}
 body.light .linkcard{background:#fff}
 select.chip{max-width:150px;text-overflow:ellipsis}
 .chips::-webkit-scrollbar{height:0}
+.thumb.loading .letter{display:none}
+.thumb.loading:after{content:"";position:absolute;inset:0;
+  background:linear-gradient(100deg,rgba(255,255,255,.03) 20%,rgba(255,255,255,.10) 40%,rgba(255,255,255,.03) 60%);
+  background-size:200% 100%;animation:shimmer 1.2s linear infinite}
+@keyframes shimmer{0%{background-position:120% 0}100%{background-position:-120% 0}}
