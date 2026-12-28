@@ -219,3 +219,5 @@ body.light .menu,body.light .sheet-inner{background:#fff}
 body.light .toast{background:#1b2c4d;color:#fff}
 body.light .done .tick{background:#dcfce7;color:#15803d}
 body.light .linkcard{background:#fff}
+select.chip{max-width:150px;text-overflow:ellipsis}
+.chips::-webkit-scrollbar{height:0}
