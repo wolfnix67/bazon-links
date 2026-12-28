@@ -30,10 +30,12 @@
     a.innerHTML = '<span class="fav">' + esc(Store.letter(l.url)) + '</span>' +
       '<span class="meta"><span class="ttl">' + esc(l.title || Store.domain(l.url)) + '</span>' +
       '<span class="dm">' + esc(Store.domain(l.url)) + ' · ' + fmtDate(l.addedAt) + '</span></span>';
+    a.onclick = function (e) { if (window.Android && window.Android.openUrl) { e.preventDefault(); window.Android.openUrl(l.url); } };
     var cp = document.createElement('button');
     cp.className = 'icon-btn'; cp.textContent = '⧉'; cp.title = 'نسخ الرابط';
     cp.onclick = function (e) {
       e.preventDefault();
+      if (window.Android && window.Android.copy) { window.Android.copy(l.url); return; }
       if (navigator.clipboard) navigator.clipboard.writeText(l.url).then(function () { toast('اتنسخ'); }, function () { toast('مش قادر أنسخ'); });
       else toast('مش مدعوم');
     };
@@ -143,6 +145,7 @@
     var act = b.getAttribute('data-act');
     $('#menu').classList.add('hidden');
     if (act === 'export') {
+      if (window.Android && window.Android.exportJson) { window.Android.exportJson(JSON.stringify(D)); return; }
       var blob = new Blob([JSON.stringify(D, null, 2)], { type: 'application/json' });
       var a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
