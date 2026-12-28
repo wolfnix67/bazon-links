@@ -23,32 +23,99 @@
     var g = D.groups.length, l = D.links.length;
     $('#counts').textContent = g ? (g + ' مجموعة · ' + l + ' رابط') : 'لسه فاضي';
   }
-  function linkRow(l) {
-    var row = document.createElement('div'); row.className = 'row';
+  var META_API = 'https://bazon-name-search-api.vercel.app/api/og';
+  var META_KEY = 'bazonMeta.v1';
+  var META_TTL = 14 * 24 * 3600 * 1000;
+  var meta = {};
+  try { meta = JSON.parse(localStorage.getItem(META_KEY)) || {}; } catch (e) { meta = {}; }
+  var metaTimer;
+  function metaSave() {
+    clearTimeout(metaTimer);
+    metaTimer = setTimeout(function () { try { localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch (e) {} }, 900);
+  }
+  function hueOf(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
+
+  var io = null;
+  function whenVisible(el, job) {
+    if (!('IntersectionObserver' in window)) { job(); return; }
+    if (!io) {
+      io = new IntersectionObserver(function (list) {
+        list.forEach(function (en) {
+          if (!en.isIntersecting) return;
+          io.unobserve(en.target);
+          var f = en.target.__job; if (f) { en.target.__job = null; f(); }
+        });
+      }, { rootMargin: '300px 0px' });
+    }
+    el.__job = job;
+    io.observe(el);
+  }
+
+  function loadMeta(url, apply) {
+    var m = meta[url];
+    if (m && (Date.now() - (m.ts || 0) < META_TTL)) { apply(m); return; }
+    fetch(META_API + '?url=' + encodeURIComponent(url))
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        var rec = { t: d.title || '', i: d.image || '', f: d.favicon || '', ts: Date.now() };
+        if (rec.i || rec.f || rec.t) { meta[url] = rec; metaSave(); }
+        apply(rec);
+      })
+      .catch(function () {});
+  }
+
+  function copyLink(l) {
+    if (window.Android && window.Android.copy) { window.Android.copy(l.url); return; }
+    if (navigator.clipboard) navigator.clipboard.writeText(l.url).then(function () { toast('اتنسخ'); }, function () { toast('مش قادر أنسخ'); });
+    else toast('مش مدعوم');
+  }
+
+  function tile(l) {
+    var dom = Store.domain(l.url);
     var a = document.createElement('a');
-    a.className = 'row-main'; a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
-    a.innerHTML = '<span class="fav">' + esc(Store.letter(l.url)) + '</span>' +
-      '<span class="meta"><span class="ttl">' + esc(l.title || Store.domain(l.url)) + '</span>' +
-      '<span class="dm">' + esc(Store.domain(l.url)) + ' · ' + fmtDate(l.addedAt) + '</span></span>';
+    a.className = 'tile'; a.href = l.url; a.rel = 'noopener noreferrer';
     a.onclick = function (e) { if (window.Android && window.Android.openUrl) { e.preventDefault(); window.Android.openUrl(l.url); } };
-    var cp = document.createElement('button');
-    cp.className = 'icon-btn'; cp.textContent = '⧉'; cp.title = 'نسخ الرابط';
-    cp.onclick = function (e) {
-      e.preventDefault();
-      if (window.Android && window.Android.copy) { window.Android.copy(l.url); return; }
-      if (navigator.clipboard) navigator.clipboard.writeText(l.url).then(function () { toast('اتنسخ'); }, function () { toast('مش قادر أنسخ'); });
-      else toast('مش مدعوم');
-    };
+    a.innerHTML = '<div class="thumb" style="background:hsl(' + hueOf(dom) + ',34%,23%)">' +
+        '<span class="letter">' + esc(Store.letter(l.url)) + '</span></div>' +
+      '<div class="tile-body">' +
+        '<div class="tile-title">' + esc(l.title || dom) + '</div>' +
+        '<div class="tile-domain">' + esc(dom) + '</div>' +
+        '<div class="tile-actions"><span class="tile-open">فتح</span><span class="tile-copy">⧉</span></div>' +
+      '</div>';
+    var thumb = a.querySelector('.thumb');
+    var titleEl = a.querySelector('.tile-title');
+
     var rm = document.createElement('button');
-    rm.className = 'icon-btn del'; rm.textContent = '✕'; rm.title = 'حذف';
+    rm.className = 'tile-del'; rm.textContent = '✕'; rm.title = 'حذف';
     rm.onclick = function (e) {
-      e.preventDefault();
+      e.preventDefault(); e.stopPropagation();
       D.links = D.links.filter(function (x) { return x.id !== l.id; });
       Store.save(D); render(); toast('اتحذف');
     };
-    row.appendChild(a); row.appendChild(cp); row.appendChild(rm);
-    return row;
+    thumb.appendChild(rm);
+
+    a.querySelector('.tile-copy').onclick = function (e) { e.preventDefault(); e.stopPropagation(); copyLink(l); };
+
+    whenVisible(thumb, function () {
+      loadMeta(l.url, function (m) {
+        if (m.t && !l.title) titleEl.textContent = m.t;
+        var chain = [];
+        if (m.i) chain.push(m.i);
+        if (m.f) chain.push(m.f);
+        (function step(k) {
+          if (k >= chain.length) return;
+          var img = document.createElement('img');
+          img.className = 'shot'; img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
+          img.onload = function () { thumb.classList.add('has-img'); };
+          img.onerror = function () { img.parentNode && img.parentNode.removeChild(img); step(k + 1); };
+          img.src = chain[k];
+          thumb.appendChild(img);
+        })(0);
+      });
+    });
+    return a;
   }
+
   function render() {
     counts();
     var q = ($('#q').value || '').trim().toLowerCase();
@@ -78,8 +145,10 @@
           var p = document.createElement('p'); p.className = 'muted'; p.textContent = 'مفيش روابط في المجموعة دي لسه';
           box.appendChild(p);
         }
+        var grid = document.createElement('div'); grid.className = 'grid';
         links.slice().sort(function (a, b) { return b.addedAt - a.addedAt; })
-          .forEach(function (l) { box.appendChild(linkRow(l)); });
+          .forEach(function (l) { grid.appendChild(tile(l)); });
+        if (links.length) box.appendChild(grid);
         var del = document.createElement('button');
         del.className = 'danger small'; del.textContent = 'حذف المجموعة';
         del.onclick = function () {
