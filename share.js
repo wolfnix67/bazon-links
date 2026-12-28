@@ -21,7 +21,7 @@
 
   if (!url && !text && !rawUrl) {
     // opened directly, not from a share
-    location.replace('./');
+    location.replace('./index.html');
     return;
   }
 
@@ -65,7 +65,7 @@
     document.getElementById('newName').addEventListener('keydown', function (e) {
       if (e.key === 'Enter') document.getElementById('saveNew').click();
     });
-    document.getElementById('goHome').onclick = function () { location.href = './'; };
+    document.getElementById('goHome').onclick = function () { location.href = './index.html'; };
   }
 
   function saveTo(gid) {
@@ -84,7 +84,7 @@
     h += '<button class="btn ghost" id="toHome">روابطي</button></div>';
     app.innerHTML = h;
     document.getElementById('openLink').onclick = function () { window.open(url, '_blank', 'noopener'); };
-    document.getElementById('toHome').onclick = function () { location.href = './'; };
+    document.getElementById('toHome').onclick = function () { location.href = './index.html'; };
     if (navigator.vibrate) { try { navigator.vibrate(30); } catch (e) {} }
   }
 
