@@ -2,14 +2,25 @@
 (function (g) {
   var KEY = 'bazonLinks.v1';
 
+  var mem = null;
+  function rawGet() {
+    try { var v = localStorage.getItem(KEY); if (v !== null) return v; } catch (e) {}
+    if (window.Android && window.Android.getData) { try { var n = window.Android.getData(); if (n) return n; } catch (e) {} }
+    return mem;
+  }
+  function rawSet(v) {
+    mem = v;
+    try { localStorage.setItem(KEY, v); } catch (e) {}
+    if (window.Android && window.Android.setData) { try { window.Android.setData(v); } catch (e) {} }
+  }
   function load() {
     try {
-      var d = JSON.parse(localStorage.getItem(KEY));
+      var d = JSON.parse(rawGet());
       if (d && Array.isArray(d.groups) && Array.isArray(d.links)) return d;
     } catch (e) {}
     return { groups: [], links: [] };
   }
-  function save(d) { localStorage.setItem(KEY, JSON.stringify(d)); }
+  function save(d) { rawSet(JSON.stringify(d)); }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
   var TRACK = /^(utm_|fbclid$|gclid$|igshid$|si$|mc_cid$|mc_eid$|ref_src$|ref_url$|s$|t$|share_id$)/i;
