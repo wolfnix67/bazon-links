@@ -58,12 +58,19 @@
   function counts() {
     var un = D.links.filter(function (l) { return !l.seen; }).length;
     $('#counts').textContent = D.groups.length
-      ? D.groups.length + ' مجموعة · ' + D.links.length + ' رابط' + (un ? ' · ' + un + ' غير مقروء' : '')
-      : 'لسه فاضي';
+      ? D.groups.length + ' مجموعة · ' + D.links.length + ' رابط'
+      : 'ابدأ بأول رابط';
+    var st = $('#stats');
+    if (st) st.innerHTML =
+      '<div class="stat"><b>' + D.groups.length + '</b><span>مجموعة</span></div>' +
+      '<div class="stat"><b>' + D.links.length + '</b><span>رابط</span></div>' +
+      '<div class="stat' + (un ? ' warn' : '') + '"><b>' + un + '</b><span>غير مقروء</span></div>';
   }
 
   function openLink(l) {
-    if (!l.seen) { l.seen = true; persist(); }
+    l.lastOpenedAt = Date.now();
+    l.seen = true;
+    persist();
     if (window.Android && window.Android.openUrl) { window.Android.openUrl(l.url); return; }
     window.open(l.url, '_blank', 'noopener');
   }
@@ -76,6 +83,12 @@
     if (window.Android && window.Android.shareText) { window.Android.shareText(txt); return; }
     if (navigator.share) { navigator.share({ text: txt }).catch(function () {}); return; }
     copyText(txt, 'اتنسخ (مفيش مشاركة هنا)');
+  }
+
+  function tagHtml(l) {
+    var t = l.tags || [];
+    if (!t.length) return '';
+    return '<div class="tags">' + t.slice(0, 3).map(function (x) { return '<span class="tag">' + esc(x) + '</span>'; }).join('') + '</div>';
   }
 
   function tile(l) {
@@ -96,7 +109,7 @@
       '</div>' +
       '<div class="tile-body">' +
         '<div class="tile-title">' + esc(l.title || dom) + '</div>' +
-        '<div class="tile-domain">' + esc(dom) + '</div>' +
+        '<div class="tile-domain">' + esc(dom) + '</div>' + tagHtml(l) +
         '<div class="tile-actions"><span class="tile-open">فتح</span>' +
         '<span class="tile-more" data-more="' + esc(l.id) + '">⋯</span></div>' +
       '</div>';
@@ -134,7 +147,18 @@
   function groupCard(g) {
     var all = linksOf(g.id);
     var links = all.filter(matchFilter);
-    var card = document.createElement('section'); card.className = 'card';
+    var card = document.createElement('section'); card.className = 'card' + (open[g.id] ? ' open' : '');
+    var first = all.slice().sort(function (a, b) { return b.addedAt - a.addedAt; })[0];
+    var cov = document.createElement('div'); cov.className = 'cover';
+    var hue = hueOf(g.name);
+    cov.style.background = 'linear-gradient(120deg,hsl(' + hue + ',52%,30%),hsl(' + ((hue + 38) % 360) + ',58%,20%))';
+    var mm = first && meta[first.url] && (meta[first.url].i || (meta[first.url].im && meta[first.url].im[0]));
+    if (mm) {
+      var ci = document.createElement('img');
+      ci.src = mm; ci.alt = ''; ci.onerror = function () { if (ci.parentNode) ci.parentNode.removeChild(ci); };
+      cov.appendChild(ci);
+    }
+    card.appendChild(cov);
     var head = document.createElement('div'); head.className = 'card-head';
     head.innerHTML = '<button class="ghead"><span class="gname">' + esc(g.name) + '</span>' +
       '<span class="gcount">' + links.length + '</span>' +
@@ -172,7 +196,7 @@
       var links = all.filter(matchFilter);
       if (q) {
         links = links.filter(function (l) {
-          return (l.url + ' ' + (l.title || '') + ' ' + Store.domain(l.url)).toLowerCase().indexOf(q) >= 0;
+          return (l.url + ' ' + (l.title || '') + ' ' + Store.domain(l.url) + ' ' + (l.tags || []).join(' ')).toLowerCase().indexOf(q) >= 0;
         });
         if (!links.length) return;
         open[g.id] = true;
@@ -185,6 +209,7 @@
     if (!shown && (q || U.filter !== 'all')) {
       host.innerHTML = '<div class="empty"><h2>مفيش نتايج</h2><p>جرّب كلمة تانية أو غيّر الفلتر.</p></div>';
     }
+    renderRecent(q);
     renderSelbar();
   }
 
@@ -265,6 +290,7 @@
     menuSheet(l.title || Store.domain(l.url), [
       { label: 'فتح الرابط', onClick: function () { openLink(l); } },
       { label: 'تعديل العنوان', onClick: function () { editTitle(l); } },
+      { label: 'الوسوم' + ((l.tags && l.tags.length) ? ' (' + l.tags.length + ')' : ''), onClick: function () { tagsSheet(l); } },
       { label: 'نقل لمجموعة تانية', onClick: function () { moveSheet([l.id]); } },
       { label: l.pinned ? 'إلغاء التثبيت' : 'تثبيت فوق', onClick: function () { l.pinned = !l.pinned; persist(); render(); } },
       { label: l.seen ? 'علّمه غير مقروء' : 'علّمه مقروء', onClick: function () { l.seen = !l.seen; persist(); render(); } },
@@ -370,7 +396,8 @@
 
   function addSheet() {
     var h = '<h3>أضف رابط</h3>' +
-      '<div class="field"><label for="fUrl">الرابط</label><input id="fUrl" type="url" inputmode="url" placeholder="https://…" autocomplete="off"></div>' +
+      '<div class="field"><label for="fUrl">الرابط</label><input id="fUrl" type="url" inputmode="url" placeholder="https://…" autocomplete="off">' +
+      '<button class="btn ghost" id="fPaste" style="margin-top:8px;padding:12px">الصق من الحافظة</button></div>' +
       '<div class="field"><label for="fTitle">إسم الرابط (اختياري)</label><input id="fTitle" type="text" placeholder="مثال: فيديو شرح"></div>' +
       '<div class="field"><label for="fGroup">المجموعة</label><select id="fGroup"></select></div>' +
       '<div class="field"><label for="fNewGroup">أو مجموعة جديدة</label><input id="fNewGroup" type="text" placeholder="اسم المجموعة"></div>' +
@@ -382,6 +409,14 @@
       var o = document.createElement('option'); o.value = g.id; o.textContent = g.name; sel2.appendChild(o);
     });
     setTimeout(function () { $('#fUrl').focus(); }, 80);
+    var pb = $('#fPaste');
+    if (pb) pb.onclick = function () {
+      function put(t) { if (t) $('#fUrl').value = String(t).trim(); else toast('الحافظة فاضية'); }
+      if (window.Android && window.Android.readClip) { put(window.Android.readClip()); return; }
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        navigator.clipboard.readText().then(put, function () { toast('مش قادر أقرا الحافظة'); });
+      } else toast('مش مدعوم هنا');
+    };
     $('#fCancel').onclick = sheetClose;
     $('#fSave').onclick = function () {
       var url = Store.cleanUrl($('#fUrl').value);
@@ -583,6 +618,61 @@
     };
   }
 
+  function tagsSheet(l) {
+    sheetOpen('<h3>وسوم الرابط</h3><p class="desc" style="margin-bottom:12px">اكتب كلمات مفصولة بفاصلة (أو مسافة).</p>' +
+      '<input id="tgIn" type="text" value="' + esc((l.tags || []).join('، ')) + '" placeholder="مثال: برمجة، تصميم">' +
+      '<button class="btn" id="tgSave" style="margin-top:14px">حفظ</button>' +
+      '<button class="btn ghost" id="tgCancel" style="margin-top:10px">إلغاء</button>');
+    $('#tgIn').focus();
+    $('#tgCancel').onclick = sheetClose;
+    $('#tgSave').onclick = function () {
+      var raw = $('#tgIn').value || '';
+      var parts = raw.indexOf(',') >= 0 || raw.indexOf('،') >= 0 ? raw.split(/[،,]+/) : raw.split(/\s+/);
+      var seen = {};
+      l.tags = parts.map(function (x) { return x.trim().slice(0, 24); }).filter(function (x) {
+        if (!x || seen[x]) return false; seen[x] = 1; return true;
+      }).slice(0, 12);
+      persist(); sheetClose(); render();
+      toast(l.tags.length ? 'اتحفظت الوسوم' : 'اتشالت الوسوم');
+    };
+  }
+
+  function renderRecent(q) {
+    var host = $('#recent');
+    if (!host) return;
+    if (q || U.filter !== 'all' || U.group) { host.innerHTML = ''; return; }
+    var recent = D.links.filter(function (l) { return l.lastOpenedAt; })
+      .sort(function (a, b) { return b.lastOpenedAt - a.lastOpenedAt; }).slice(0, 8);
+    if (recent.length < 2) { host.innerHTML = ''; return; }
+    var h = '<div class="recent"><div class="recent-h"><span>آخر ما فتحت</span></div><div class="recent-row">';
+    recent.forEach(function (l) {
+      var m = meta[l.url] || {};
+      var img = m.i || (m.im && m.im[0]) || '';
+      h += '<a class="rcard" href="' + esc(l.url) + '" data-rid="' + esc(l.id) + '">' +
+        '<div class="rthumb" style="background:hsl(' + hueOf(Store.domain(l.url)) + ',34%,23%)">' +
+        (img ? '<img src="' + esc(img) + '" alt="" loading="lazy">' : '<span class="letter">' + esc(Store.letter(l.url)) + '</span>') +
+        '</div><div class="rtitle">' + esc(l.title || Store.domain(l.url)) + '</div></a>';
+    });
+    h += '</div></div>';
+    host.innerHTML = h;
+    Array.prototype.forEach.call(host.querySelectorAll('[data-rid]'), function (a) {
+      a.onclick = function (e) {
+        e.preventDefault();
+        var l = D.links.filter(function (x) { return x.id === a.getAttribute('data-rid'); })[0];
+        if (l) openLink(l);
+      };
+    });
+  }
+
+  function onboard() {
+    sheetOpen('<div class="onb"><img src="icon-192.png" alt=""><h3>أهلاً بيك في روابطي</h3>' +
+      '<div class="step"><span class="num">١</span><p>من أي تطبيق: دوس «مشاركة» على الرابط<small>هتلاقي «روابطي» في قايمة المشاركة بعد التثبيت</small></p></div>' +
+      '<div class="step"><span class="num">٢</span><p>اختار مجموعة موجودة أو اكتب اسم مجموعة جديدة<small>وكل رابط بياخد صورته وعنوانه لوحده</small></p></div>' +
+      '<div class="step"><span class="num">٣</span><p>افتح «روابطي» تلاقي كل حاجة مرتبة<small>وفيه بحث ووسوم وتصدير ونسخة احتياطية</small></p></div>' +
+      '<button class="btn" id="onbOk">يلا نبدأ</button></div>');
+    $('#onbOk').onclick = function () { try { localStorage.setItem('bazonOnboarded', '1'); } catch (e) {} sheetClose(); };
+  }
+
   /* ---------- init ---------- */
   function refreshGroupFilter() {
     var s = $('#groupFilter');
@@ -646,6 +736,12 @@
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
   }
+  setTimeout(function () {
+    var sp = document.getElementById('splash');
+    if (sp) { sp.classList.add('gone'); setTimeout(function () { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 420); }
+  }, 380);
+  try { if (!localStorage.getItem('bazonOnboarded')) setTimeout(onboard, 700); } catch (e) {}
+
   refreshGroupFilter();
   Array.prototype.forEach.call(document.querySelectorAll('.chip[data-filter]'), function (c) {
     c.classList.toggle('on', c.getAttribute('data-filter') === U.filter);
