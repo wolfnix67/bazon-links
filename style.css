@@ -130,3 +130,18 @@ input:focus,select:focus{border-color:var(--acc)}
 .tile-actions{display:flex;gap:6px;margin-top:auto;padding-top:6px}
 .tile-open{flex:1;background:#243352;border-radius:9px;text-align:center;padding:7px 0;font-size:12.5px;color:#cfe0ff}
 .tile-copy{width:34px;background:#243352;border-radius:9px;text-align:center;padding:7px 0;font-size:12.5px;color:#cfe0ff}
+
+/* ---- multi-link share list ---- */
+.share-sub{font-size:13px;color:var(--dim);margin-bottom:14px}
+.items{display:flex;flex-direction:column;gap:8px;margin-bottom:6px}
+.item{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);
+  border-radius:13px;padding:10px 10px 10px 8px}
+.item .fav{width:36px;height:36px;border-radius:10px;font-size:15px}
+.imeta{flex:1;min-width:0}
+.item .ttl{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:none}
+.item .dm{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dup{color:#f0b64a}
+.item .rm{background:transparent;border:0;color:var(--dim);font-size:16px;width:34px;height:34px;border-radius:9px;flex:none}
+.item .rm:active{background:#3a1620;color:#ff9aa8}
+.gpick button.sel{border-color:var(--acc);background:#1b2c4d}
+.gpick button.sel .n{color:#9fc0ff}
