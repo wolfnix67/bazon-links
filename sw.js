@@ -1,4 +1,4 @@
-var C = 'bazon-links-v5';
+var C = 'bazon-links-v6';
 var ASSETS = ['./', './index.html', './share.html', './style.css', './store.js', './home.js',
   './share.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
