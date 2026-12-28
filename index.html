@@ -23,19 +23,35 @@
   </div>
   <div class="top-actions">
     <button id="btnInstall" class="icon-btn hidden" title="ثبّت التطبيق">⤓</button>
+    <button id="btnSel" class="icon-btn" title="تحديد">☑</button>
     <button id="btnMenu" class="icon-btn" title="المزيد">⋯</button>
   </div>
 </header>
 
-<div id="menu" class="menu hidden">
-  <button data-act="export">تصدير نسخة احتياطية</button>
-  <button data-act="import">استيراد نسخة</button>
-  <button data-act="help">إزاي أحفظ رابط؟</button>
-  <input type="file" id="fileImport" accept="application/json,.json" hidden>
-</div>
-
 <main>
-  <div class="search-wrap"><input id="q" type="search" placeholder="دوّر في الروابط…" autocomplete="off"></div>
+  <div class="toolbar">
+    <input id="q" type="search" placeholder="دوّر في كل الروابط…" autocomplete="off">
+    <div class="chips" id="chips">
+      <button class="chip on" data-filter="all">الكل</button>
+      <button class="chip" data-filter="unread">غير مقروء</button>
+      <button class="chip" data-filter="pinned">مثبّت</button>
+      <select id="groupFilter" class="chip sel-chip"></select>
+      <select id="sortSel" class="chip sel-chip">
+        <option value="new">الأحدث</option>
+        <option value="old">الأقدم</option>
+        <option value="az">أبجدي</option>
+      </select>
+    </div>
+  </div>
+
+  <div id="selbar" class="selbar hidden">
+    <span id="selCount">0 محدد</span>
+    <button data-act="all">تحديد الكل</button>
+    <button data-act="move">نقل</button>
+    <button data-act="del" class="danger2">حذف</button>
+    <button data-act="cancel">إلغاء</button>
+  </div>
+
   <div id="list"></div>
   <div id="empty" class="empty">
     <h2>لسه مفيش مجموعات</h2>
@@ -44,32 +60,11 @@
   </div>
 </main>
 
+<footer class="foot">Made_with : Ebrahim"H"</footer>
+
 <button id="fab" class="fab" title="أضف رابط">+</button>
 
-<div id="sheet" class="sheet hidden">
-  <div class="sheet-inner">
-    <h3>أضف رابط</h3>
-    <div class="field">
-      <label for="fUrl">الرابط</label>
-      <input id="fUrl" type="url" inputmode="url" placeholder="https://…" autocomplete="off">
-    </div>
-    <div class="field">
-      <label for="fTitle">إسم الرابط (اختياري)</label>
-      <input id="fTitle" type="text" placeholder="مثال: فيديو شرح">
-    </div>
-    <div class="field">
-      <label for="fGroup">المجموعة</label>
-      <select id="fGroup"></select>
-    </div>
-    <div class="field">
-      <label for="fNewGroup">أو مجموعة جديدة</label>
-      <input id="fNewGroup" type="text" placeholder="اسم المجموعة">
-    </div>
-    <button id="fSave" class="btn">حفظ</button>
-    <button id="fCancel" class="btn ghost" style="margin-top:10px">إلغاء</button>
-  </div>
-</div>
-
+<div id="sheet" class="sheet hidden"><div class="sheet-inner" id="sheetInner"></div></div>
 <div id="toast" class="toast hidden"></div>
 <script src="store.js"></script>
 <script src="home.js"></script>
