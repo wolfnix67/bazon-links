@@ -364,3 +364,4 @@ body.light .chip{background:#fff}
 body.light .rthumb{background:#e8eefb}
 body.light .rthumb .letter{color:#2563eb}
 body.light .tile .dot{box-shadow:0 0 0 2px #fff}
+.tile-more{border:0;font-family:inherit;cursor:pointer;display:block}
