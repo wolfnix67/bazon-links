@@ -114,8 +114,15 @@
           if (k >= chain.length) { thumb.classList.remove('loading'); return; }
           var img = document.createElement('img');
           img.className = 'shot'; img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
-          img.onload = function () { thumb.classList.remove('loading'); thumb.classList.add('has-img'); };
-          img.onerror = function () { if (img.parentNode) img.parentNode.removeChild(img); step(k + 1); };
+          var done = false;
+          var timer = setTimeout(function () {
+            if (done) return;
+            done = true;
+            if (img.parentNode) img.parentNode.removeChild(img);
+            step(k + 1);
+          }, 12000);
+          img.onload = function () { done = true; clearTimeout(timer); thumb.classList.remove('loading'); thumb.classList.add('has-img'); };
+          img.onerror = function () { if (done) return; done = true; clearTimeout(timer); if (img.parentNode) img.parentNode.removeChild(img); step(k + 1); };
           img.src = chain[k];
           thumb.appendChild(img);
         })(0);
