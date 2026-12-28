@@ -365,3 +365,9 @@ body.light .rthumb{background:#e8eefb}
 body.light .rthumb .letter{color:#2563eb}
 body.light .tile .dot{box-shadow:0 0 0 2px #fff}
 .tile-more{border:0;font-family:inherit;cursor:pointer;display:block}
+.diag{display:flex;flex-direction:column;gap:2px}
+.drow{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.drow b{color:var(--dim);font-weight:500;flex:none}
+.drow span{color:var(--txt);text-align:left;direction:ltr;word-break:break-all}
+.drow.small{font-size:12px;color:var(--dim)}
+.drow.small span:last-child{color:#f0b64a}
