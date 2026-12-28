@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>روابطي</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <img src="icon-192.png" alt="" class="logo">
+    <div>
+      <h1>روابطي</h1>
+      <p id="counts" class="sub">لسه فاضي</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button id="btnInstall" class="icon-btn hidden" title="ثبّت التطبيق">⤓</button>
+    <button id="btnMenu" class="icon-btn" title="المزيد">⋯</button>
+  </div>
+</header>
+
+<div id="menu" class="menu hidden">
+  <button data-act="export">تصدير نسخة احتياطية</button>
+  <button data-act="import">استيراد نسخة</button>
+  <button data-act="help">إزاي أحفظ رابط؟</button>
+  <input type="file" id="fileImport" accept="application/json,.json" hidden>
+</div>
+
+<main>
+  <div class="search-wrap"><input id="q" type="search" placeholder="دوّر في الروابط…" autocomplete="off"></div>
+  <div id="list"></div>
+  <div id="empty" class="empty">
+    <h2>لسه مفيش مجموعات</h2>
+    <p>من أي تطبيق على تليفونك: شارك الرابط ← اختار «روابطي» ← سمّي المجموعة.</p>
+    <p>أو دوس <b>+</b> تحت وتضيف رابط بإيدك.</p>
+  </div>
+</main>
+
+<button id="fab" class="fab" title="أضف رابط">+</button>
+
+<div id="sheet" class="sheet hidden">
+  <div class="sheet-inner">
+    <h3>أضف رابط</h3>
+    <div class="field">
+      <label for="fUrl">الرابط</label>
+      <input id="fUrl" type="url" inputmode="url" placeholder="https://…" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="fTitle">إسم الرابط (اختياري)</label>
+      <input id="fTitle" type="text" placeholder="مثال: فيديو شرح">
+    </div>
+    <div class="field">
+      <label for="fGroup">المجموعة</label>
+      <select id="fGroup"></select>
+    </div>
+    <div class="field">
+      <label for="fNewGroup">أو مجموعة جديدة</label>
+      <input id="fNewGroup" type="text" placeholder="اسم المجموعة">
+    </div>
+    <button id="fSave" class="btn">حفظ</button>
+    <button id="fCancel" class="btn ghost" style="margin-top:10px">إلغاء</button>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+<script src="store.js"></script>
+<script src="home.js"></script>
+</body>
+</html>
