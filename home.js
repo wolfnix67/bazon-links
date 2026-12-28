@@ -111,7 +111,7 @@
         '<div class="tile-title">' + esc(l.title || dom) + '</div>' +
         '<div class="tile-domain">' + esc(dom) + '</div>' + tagHtml(l) +
         '<div class="tile-actions"><span class="tile-open">فتح</span>' +
-        '<span class="tile-more" data-more="' + esc(l.id) + '">⋯</span></div>' +
+        '<button class="tile-more" type="button" data-more="' + esc(l.id) + '">⋯</button></div>' +
       '</div>';
     var thumb = a.querySelector('.thumb');
     var titleEl = a.querySelector('.tile-title');
