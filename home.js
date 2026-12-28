@@ -193,7 +193,8 @@
   function hueOf(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
 
   var META_API = 'https://bazon-name-search-api.vercel.app/api/og';
-  var META_KEY = 'bazonMeta.v1';
+  var META_V = '?v=2&url=';
+  var META_KEY = 'bazonMeta.v2';
   var META_TTL = 14 * 24 * 3600 * 1000;
   var meta = {};
   try { meta = JSON.parse(localStorage.getItem(META_KEY)) || {}; } catch (e) { meta = {}; }
@@ -220,7 +221,7 @@
   function loadMeta(url, apply) {
     var m = meta[url];
     if (m && (Date.now() - (m.ts || 0) < META_TTL)) { apply({ t: m.t, i: m.i, f: m.f, images: m.im || [] }); return; }
-    fetch(META_API + '?url=' + encodeURIComponent(url))
+    fetch(META_API + META_V + encodeURIComponent(url))
       .then(function (r) { return r.json(); })
       .then(function (d) {
         var rec = { t: d.title || '', i: d.image || '', f: d.favicon || '', im: d.images || [], ts: Date.now() };
