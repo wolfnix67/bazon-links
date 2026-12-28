@@ -121,8 +121,9 @@
     whenVisible(thumb, function () {
       loadMeta(l.url, function (m) {
         if (m.t && !l.title) titleEl.textContent = m.t;
-        var chain = (m.images && m.images.length) ? m.images.slice() : [];
-        if (!chain.length) { if (m.i) chain.push(m.i); if (m.f) chain.push(m.f); }
+        var extra = (m.images && m.images.length) ? m.images.slice() : [];
+        if (!extra.length) { if (m.i) extra.push(m.i); if (m.f) extra.push(m.f); }
+        var chain = [IMG_API + '?v=3&url=' + encodeURIComponent(l.url)].concat(extra);
         (function step(k) {
           if (k >= chain.length) { thumb.classList.remove('loading'); return; }
           var img = document.createElement('img');
@@ -225,7 +226,16 @@
   function hueOf(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
 
   var META_API = 'https://bazon-name-search-api.vercel.app/api/og';
-  var META_V = '?v=2&url=';
+  var META_V = '?v=3&url=';
+  var IMG_API = 'https://bazon-name-search-api.vercel.app/api/img';
+  var ERR_KEY = 'bazonErr.v1';
+  function logErr(msg, extra) {
+    try {
+      var list = JSON.parse(localStorage.getItem(ERR_KEY) || '[]');
+      list.unshift({ t: new Date().toISOString().slice(11, 19), m: String(msg).slice(0, 150), x: String(extra || '').slice(0, 80) });
+      localStorage.setItem(ERR_KEY, JSON.stringify(list.slice(0, 20)));
+    } catch (e) {}
+  }
   var META_KEY = 'bazonMeta.v2';
   var META_TTL = 14 * 24 * 3600 * 1000;
   var meta = {};
@@ -254,13 +264,13 @@
     var m = meta[url];
     if (m && (Date.now() - (m.ts || 0) < META_TTL)) { apply({ t: m.t, i: m.i, f: m.f, images: m.im || [] }); return; }
     fetch(META_API + META_V + encodeURIComponent(url))
-      .then(function (r) { return r.json(); })
+      .then(function (r) { if (!r.ok) logErr('og ' + r.status, url); return r.json(); })
       .then(function (d) {
         var rec = { t: d.title || '', i: d.image || '', f: d.favicon || '', im: d.images || [], ts: Date.now() };
         if (rec.i || rec.f || rec.t || rec.im.length) { meta[url] = rec; metaSave(); }
         apply(rec);
       })
-      .catch(function () { apply({}); });
+      .catch(function (e) { logErr('og fail: ' + (e && e.message), url); apply({}); });
   }
 
   /* ---------- sheets ---------- */
@@ -466,7 +476,7 @@
 
   function aboutSheet() {
     sheetOpen('<div class="about"><img src="icon-192.png" alt="" class="alogo">' +
-      '<h3>روابطي</h3><p class="ver">الإصدار 1.0.0</p>' +
+      '<h3>روابطي</h3><p class="ver">الإصدار 1.0.1</p>' +
       '<p class="desc">حافظ روابط: شارك أي رابط من أي تطبيق واحفظه في مجموعة بإسمها، مع صور مصغّرة وبحث وتصدير.</p>' +
       '<p class="desc">البيانات كلها على تليفونك — مفيش حساب ولا سيرفر بيحفظ روابطك. الصور المصغّرة بس هي اللي بتتطلب من النت.</p>' +
       '<p class="credit">Made_with : Ebrahim"H"</p>' +
@@ -733,7 +743,50 @@
     deferred.prompt(); deferred = null; $('#btnInstall').classList.add('hidden');
   };
 
-  if ('serviceWorker' in navigator) {
+  function openDiag() {
+    var errs = [];
+    try { errs = JSON.parse(localStorage.getItem(ERR_KEY) || '[]'); } catch (e) {}
+    var net = (window.Android && window.Android.netState) ? window.Android.netState() : 'web';
+    var h = '<h3>تشخيص</h3><div class="diag">' +
+      '<div class="drow"><b>الشبكة</b><span>' + esc(net) + '</span></div>' +
+      '<div class="drow"><b>المتصفح</b><span>' + esc(navigator.onLine ? 'online' : 'offline') + '</span></div>' +
+      '<div class="drow"><b>الأصل</b><span>' + esc(location.origin) + '</span></div>' +
+      '<div class="drow"><b>السيرفر</b><span>' + esc(META_API.replace('https://', '')) + '</span></div>' +
+      '<div class="share-h">آخر الأخطاء (٥)</div>';
+    if (!errs.length) h += '<p class="desc">مفيش أخطاء مسجلة.</p>';
+    else errs.slice(0, 5).forEach(function (e) {
+      h += '<div class="drow small"><span>' + esc(e.t) + '</span><span>' + esc(e.m) + '</span></div>';
+    });
+    h += '<button class="btn" id="dTest" style="margin-top:14px">اختبر الاتصال بالسيرفر</button>' +
+      '<button class="btn ghost" id="dClear" style="margin-top:10px">امسح السجل</button>' +
+      '<button class="btn ghost" id="dClose" style="margin-top:10px">إغلاق</button></div>';
+    sheetOpen(h);
+    $('#dClose').onclick = sheetClose;
+    $('#dClear').onclick = function () { try { localStorage.removeItem(ERR_KEY); } catch (e) {} sheetClose(); };
+    $('#dTest').onclick = function () {
+      var el = $('#dTest');
+      el.textContent = 'بيختبر…';
+      fetch(META_API + META_V + encodeURIComponent('https://example.com'), { cache: 'no-store' })
+        .then(function (r) { el.textContent = 'رد السيرفر: ' + r.status; if (!r.ok) logErr('test ' + r.status); })
+        .catch(function (e) { el.textContent = 'فشل: ' + (e && e.message); logErr('test failed: ' + (e && e.message)); });
+    };
+  }
+
+  (function bindDiag() {
+    var logo = document.querySelector('.logo');
+    if (!logo) return;
+    var tmr = null;
+    function start(e) { if (tmr) clearTimeout(tmr); tmr = setTimeout(function () { tmr = null; openDiag(); }, 650); }
+    function stop() { if (tmr) { clearTimeout(tmr); tmr = null; } }
+    logo.addEventListener('touchstart', start, { passive: true });
+    logo.addEventListener('touchend', stop);
+    logo.addEventListener('touchcancel', stop);
+    logo.addEventListener('mousedown', start);
+    logo.addEventListener('mouseup', stop);
+    logo.addEventListener('mouseleave', stop);
+  })();
+
+  if ('serviceWorker' in navigator && location.hostname !== 'appassets.androidplatform.net') {
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
   }
   setTimeout(function () {
