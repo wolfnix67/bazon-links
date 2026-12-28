@@ -88,7 +88,7 @@
       if (selMode) { sel[l.id] = !sel[l.id]; render(); return; }
       openLink(l);
     };
-    a.innerHTML = '<div class="thumb" style="background:hsl(' + hueOf(dom) + ',34%,23%)">' +
+    a.innerHTML = '<div class="thumb loading" style="background:hsl(' + hueOf(dom) + ',34%,23%)">' +
         '<span class="letter">' + esc(Store.letter(l.url)) + '</span>' +
         (l.pinned ? '<span class="pin">📌</span>' : '') +
         (l.seen ? '' : '<span class="dot"></span>') +
@@ -108,11 +108,10 @@
     whenVisible(thumb, function () {
       loadMeta(l.url, function (m) {
         if (m.t && !l.title) titleEl.textContent = m.t;
-        var chain = [];
-        if (m.i) chain.push(m.i);
-        if (m.f) chain.push(m.f);
+        var chain = (m.images && m.images.length) ? m.images.slice() : [];
+        if (!chain.length) { if (m.i) chain.push(m.i); if (m.f) chain.push(m.f); }
         (function step(k) {
-          if (k >= chain.length) return;
+          if (k >= chain.length) { thumb.classList.remove('loading'); return; }
           var img = document.createElement('img');
           img.className = 'shot'; img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
           img.onload = function () { thumb.classList.add('has-img'); };
@@ -220,15 +219,15 @@
   }
   function loadMeta(url, apply) {
     var m = meta[url];
-    if (m && (Date.now() - (m.ts || 0) < META_TTL)) { apply(m); return; }
+    if (m && (Date.now() - (m.ts || 0) < META_TTL)) { apply({ t: m.t, i: m.i, f: m.f, images: m.im || [] }); return; }
     fetch(META_API + '?url=' + encodeURIComponent(url))
       .then(function (r) { return r.json(); })
       .then(function (d) {
-        var rec = { t: d.title || '', i: d.image || '', f: d.favicon || '', ts: Date.now() };
-        if (rec.i || rec.f || rec.t) { meta[url] = rec; metaSave(); }
+        var rec = { t: d.title || '', i: d.image || '', f: d.favicon || '', im: d.images || [], ts: Date.now() };
+        if (rec.i || rec.f || rec.t || rec.im.length) { meta[url] = rec; metaSave(); }
         apply(rec);
       })
-      .catch(function () {});
+      .catch(function () { apply({}); });
   }
 
   /* ---------- sheets ---------- */
